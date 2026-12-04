@@ -231,26 +231,31 @@ suite = test "Adversarial", [
         assert err.includes "symlink escapes repository root"
       return
 
-  test "CLI parses -R without swallowing command and validates -b/-r", ->
+  test "CLI parses variadic -R shell expansion and validates -b/-r", ->
     await withTempDir "tempo-probe-cli-", ( baseDir ) ->
-      { metaRoot, repoA } = await setupMeta baseDir
-      manifestJson = JSON.stringify
-        name: "repoA"
-        scripts: { test: "node -e \"console.log('RAN_REPO_A')\"" }
-      await FS.writeFile ( Path.join repoA, "package.json" ), manifestJson
+      { metaRoot, repoA, repoB } = await setupMeta baseDir
+      for [ dir, label ] in [[ repoA, "RAN_REPO_A" ], [ repoB, "RAN_REPO_B" ]]
+        manifestJson = JSON.stringify
+          name: Path.basename dir
+          scripts: { test: "node -e \"console.log('#{ label }')\"" }
+        await FS.writeFile ( Path.join dir, "package.json" ), manifestJson
 
       execRes = await cliExec metaRoot, [
         "exec"
         "--json"
         "-R"
-        "repoA"
+        "repoA/"
+        "repoB"
+        "notes.md"
+        "--"
         "pnpm"
         "test"
       ]
       assert.equal execRes.exitCode, 0
       parsed = JSON.parse execRes.stdout
-      assert.deepEqual parsed.summary.quiescent, [ "repoA" ]
+      assert.deepEqual parsed.summary.quiescent.sort(), [ "repoA", "repoB" ]
       assert parsed.results.repoA.stdout.includes "RAN_REPO_A"
+      assert parsed.results.repoB.stdout.includes "RAN_REPO_B"
 
       statusRes = await cliExec metaRoot, [
         "git"

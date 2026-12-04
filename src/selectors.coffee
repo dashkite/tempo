@@ -5,14 +5,14 @@ import { readList, runShell } from "./fs"
 defaults =
   concurrency: 8
 
-globToRegex = ( pattern ) ->
-  escaped = pattern.replace /[.+^${}()|[\]\\]/g, "\\$&"
-  source = escaped
-    .replaceAll "*", ".*"
-    .replaceAll "?", "."
-  new RegExp "^#{ source }$"
+normalizeRepoName = ( raw ) ->
+  trimmed = raw.trim().replace /\/+$/, ""
+  if ( trimmed == "" ) || ( trimmed == "." )
+    ""
+  else
+    Path.basename trimmed
 
-parseRepoPatterns = ( input ) ->
+parseRepoNames = ( input ) ->
   items =
     if Array.isArray input
       input
@@ -20,16 +20,18 @@ parseRepoPatterns = ( input ) ->
       [ input ]
     else
       []
-  names = []
+  names = new Set
   for item in items
     if typeof item == "string"
       for part in item.split ","
-        trimmed = part.trim()
-        if trimmed != ""
-          names.push trimmed
+        normalized = normalizeRepoName part
+        if normalized != ""
+          names.add normalized
     else if item?.name?
-      names.push item.name
-  names.map globToRegex
+      normalized = normalizeRepoName String item.name
+      if normalized != ""
+        names.add normalized
+  names
 
 splitAndTrim = ( clause ) ->
   clause
@@ -133,10 +135,10 @@ Selectors =
     candidates = [ repos... ]
 
     if options.repos?
-      matchers = parseRepoPatterns options.repos
-      if matchers.length > 0
+      targetNames = parseRepoNames options.repos
+      if targetNames.size > 0
         candidates = candidates.filter ( repo ) ->
-          matchers.some ( matcher ) -> matcher.test repo.name
+          targetNames.has repo.name
 
     if options.tags?
       clauses = parseTagClauses options.tags

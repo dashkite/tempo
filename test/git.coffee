@@ -306,10 +306,10 @@ suite = test "Git Preset", [
       switchRes = await cliExec metaRoot, [
         "git"
         "switch"
+        "demo-meta"
         "--json"
         "-R"
         "repo-b"
-        "demo-meta"
       ]
       assert.equal switchRes.exitCode, 0
       parsedSwitch = JSON.parse switchRes.stdout

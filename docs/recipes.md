@@ -7,10 +7,11 @@ This document provides step-by-step guides for common workflows with `@dashkite/
 ### Initializing and Populating a Metarepo
 
 1. Initialize the parent repository with Git.
-2. Add constituent repositories with `tempo add` (`org/name` defaults to `github:org/name`) or bulk-import with `tempo import`.
+2. Add constituent repositories with `tempo add` (`org/name` defaults to `github:org/name`, or pass `provider:org/name`) or bulk-import with `tempo import`.
 
 ```bash
 tempo add dashkite/url-codex
+tempo add codeberg:dashkite/retry
 tempo import base-repos.yaml
 ```
 
@@ -28,8 +29,8 @@ tempo sync
 Combine core selectors (`-R`, `-t`, `-i`, `-x`, `-w`) with preset selectors (`--dirty`, `--wrong-branch`, etc.):
 
 ```bash
-# Run tests on genie-* repos
-tempo exec -R "genie-*" pnpm test
+# Run tests on genie-* repos via native shell expansion
+tempo exec -R genie-* -- pnpm test
 
 # Check dirty repositories
 tempo git status --include-root

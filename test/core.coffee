@@ -158,7 +158,7 @@ suite = test "Core", [
           false
         assert.equal ( await exists ( Path.join root, "alpha" )), false
 
-  test "selectors filter by globs, tags, include/exclude, and presets", ->
+  test "selectors filter by repo names, tags, include/exclude, and presets", ->
     await withTempoLock ->
       await withTempDir "tempo-selectors-", ( root ) ->
         Tempo.reset()
@@ -183,9 +183,14 @@ suite = test "Core", [
         await FS.writeFile includeFile, yaml.dump [ "genie-a", { name: "amen" }]
         await FS.writeFile excludeFile, yaml.dump [ "amen" ]
 
-        byGlob = await Repos.find { root, repos: [ "genie-*" ]}
-        assert.deepEqual ( byGlob.map ( r ) -> r.name ),
+        byNames = await Repos.find
+          root: root
+          repos: [ "genie-a/", "./genie-b/", "notes.md" ]
+        assert.deepEqual ( byNames.map ( r ) -> r.name ),
           [ "genie-a", "genie-b" ]
+
+        literalWildcard = await Repos.find { root, repos: [ "genie-*" ]}
+        assert.deepEqual literalWildcard, []
 
         byTags = await Repos.find { root, tags: "core+js,test" }
         assert.deepEqual ( byTags.map ( r ) -> r.name ), [ "genie-a", "amen" ]
@@ -302,12 +307,13 @@ suite = test "Core", [
         { organization: "dashkite", name: "amen", tags: [ "test" ]}
       ]
 
-      # Non-variadic -R does not swallow command/args in tempo exec
+      # Variadic -R uses -- or an intervening option before <command> in exec
       execResult = await execCli root, [
         "exec"
         "--json"
         "-R"
-        "amen"
+        "amen/"
+        "--"
         "echo"
         "hello-cli"
       ]
@@ -318,15 +324,15 @@ suite = test "Core", [
       assert.equal parsed.results.amen.stdout.trim(), "hello-cli"
       assert.equal ( await exists ( Path.join root, ".tempo", "logs" )), false
 
-      # Opt-in --logfile writes event log
+      # Opt-in --logfile writes event log (and terminates variadic -R)
       logPath = Path.join root, "custom-events.json"
       logResult = await execCli root, [
         "exec"
+        "-R"
+        "amen"
         "--json"
         "-l"
         logPath
-        "-R"
-        "amen"
         "echo"
         "logged"
       ]

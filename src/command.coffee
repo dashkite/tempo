@@ -1,3 +1,4 @@
+import Path from "node:path"
 import chalk from "chalk"
 import { InvalidArgumentError } from "commander"
 import { Repos } from "./repos"
@@ -19,11 +20,21 @@ parseNonNegativeInt = ( value ) ->
   else
     throw new InvalidArgumentError "Expected integer >= 0, got '#{ value }'"
 
+normalizeRepoToken = ( token ) ->
+  trimmed = token.trim().replace /\/+$/, ""
+  if ( trimmed == "" ) || ( trimmed == "." )
+    ""
+  else
+    Path.basename trimmed
+
 collectRepos = ( value, previous = []) ->
-  parts = value
-    .split ","
-    .map ( part ) -> part.trim()
-    .filter ( part ) -> part != ""
+  items = if Array.isArray value then value else [ value ]
+  parts = []
+  for item in items when typeof item == "string"
+    for part in item.split ","
+      normalized = normalizeRepoToken part
+      if normalized != ""
+        parts.push normalized
   [ previous..., parts... ]
 
 quoteShellArg = ( argument ) ->
@@ -88,8 +99,8 @@ Command =
 
   addSelectorOptions: ( command ) ->
     command
-      .option "-R, --repos <repos>",
-        "Comma-separated repository names or globs",
+      .option "-R, --repos <repos...>",
+        "Repository names (supports shell expansion)",
         collectRepos
       .option "-t, --tags <expr>",
         "Tag expression (, for OR, + for AND)"

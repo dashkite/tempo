@@ -8,7 +8,7 @@ This document provides the CLI and programmatic API reference for `@dashkite/tem
 
 - `tempo clone <metarepo> [-b, --branch <branch>]` — Clones a metarepo and syncs its constituent repositories.
 - `tempo sync` — Initializes workspace metadata, pulls root, clones missing repositories, ensures symlinks, and prunes safe orphans.
-- `tempo add <repo>` *(alias `a`)* — Registers a repository (`org/name` defaults to `github:org/name`) and syncs.
+- `tempo add <repo>` *(alias `a`)* — Registers a repository (`org/name` defaults to `github:org/name`; pass `provider:org/name` such as `codeberg:dashkite/retry` for non-GitHub hosts) and syncs.
 - `tempo remove <repo>` *(aliases `rm`, `del`, `delete`)* — Deregisters and deletes a repository and its root symlink.
 - `tempo import <path>` — Imports repositories from a YAML manifest file and syncs.
 - `tempo tag <tags...> [selectors...]` — Applies metadata tags to matching repositories.
@@ -23,7 +23,7 @@ This document provides the CLI and programmatic API reference for `@dashkite/tem
 
 All active selectors compose via logical intersection (AND):
 
-- `-R, --repos <repos>` — Non-variadic, comma-separated and repeatable repository names or glob patterns (`*`, `?`).
+- `-R, --repos <repos...>` — Variadic repository names (supports native shell expansion such as `-R genie-*`, trailing-slash normalization from tab completion, and comma-delimited lists; use `--` before a positional `<command>` in `exec`/`run`).
 - `-t, --tags <expr>` — Non-variadic tag expression supporting `,` for OR and `+` for AND.
 - `-i, --include <file>` — YAML or JSON list of repository names (strings or `{ name }` objects) to include.
 - `-x, --exclude <file>` — YAML or JSON list of repository names to exclude.
@@ -67,7 +67,7 @@ import { Metarepo, Tempo, Presets } from "@dashkite/tempo"
 
 await Presets.load process.cwd(), Tempo
 summary = await Metarepo.exec "pnpm test", [],
-  repos: [ "genie-*" ]
+  repos: [ "genie-coffee", "genie-lint" ]
   batch: 4
 ```
 </example>
