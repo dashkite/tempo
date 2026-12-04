@@ -1,18 +1,18 @@
 {
   "name": "@dashkite/tempo",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "description": "Meta/polyrepo project management",
-  "main": "build/src/index.js",
+  "main": "build/node/src/index.js",
   "files": [
-    "build/node/src"
+    "build/node/src",
+    "bin"
   ],
   "bin": {
-    "tempo": "./build/node/src/bin/tempo"
+    "tempo": "bin/tempo"
   },
   "scripts": {
     "test": "genie test",
-    "build": "genie build",
-    "release": "genie release"
+    "build": "genie build"
   },
   "repository": {
     "type": "git",
@@ -32,26 +32,26 @@
   },
   "homepage": "https://github.com/dashkite/tempo#readme",
   "dependencies": {
-    "@dashkite/bake": "^0.0.6",
-    "@dashkite/joy": "^0.3.16",
-    "@dashkite/kaiko": "^0.3.3",
-    "@dashkite/katana": "0.4.8",
-    "@dashkite/zephyr": "^0.2.0",
     "chalk": "^4.1.2",
-    "commander": "^10.0.1",
-    "dayjs": "^1.11.21",
-    "execa": "^5.1.1",
+    "commander": "^11.1.0",
     "js-yaml": "^4.2.0",
-    "p-limit": "^3.1.0",
-    "sort-package-json": "^2.15.1",
-    "terminal-kit": "^3.1.2",
-    "ttycolor": "^1.1.0"
+    "p-limit": "^3.1.0"
   },
   "devDependencies": {
-    "@dashkite/amen": "^0.2.2",
-    "@dashkite/genie": "^0.20.26",
-    "@dashkite/genie-clean": "^0.1.0",
-    "@dashkite/genie-coffee": "^0.1.0",
-    "@dashkite/genie-release": "0.5.13"
+    "@dashkite/amen": "link:../amen",
+    "@dashkite/amen-console": "link:../amen-console",
+    "@dashkite/assert": "^0.3.0",
+    "@dashkite/genie": "link:../genie",
+    "@dashkite/genie-clean": "^0.9.0",
+    "@dashkite/genie-coffee": "link:../genie-coffee",
+    "@dashkite/genie-lint": "link:../genie-lint",
+    "@dashkite/genie-module": "link:../genie-module",
+    "@dashkite/genie-release": "^0.5.0",
+    "@dashkite/genie-watch": "^0.5.0"
+  },
+  "exports": {
+    ".": {
+      "node": "./build/node/src/index.js"
+    }
   }
 }

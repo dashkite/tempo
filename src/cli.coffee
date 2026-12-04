@@ -1,137 +1,158 @@
-import FS from "node:fs"
+import FS from "node:fs/promises"
 import Path from "node:path"
 import { program } from "commander"
-import Metarepo from "./metarepo"
-import Command from "./command"
+import { Metarepo } from "./metarepo"
+import { Tempo } from "./tempo"
+import { Presets } from "./presets/loader"
+import { Command } from "./command"
 
-Tags =
-  
-  parse: ( tags ) -> tags.split "+"
+readPackageVersion = ->
+  try
+    path = Path.resolve __dirname, "../../../package.json"
+    pkg = JSON.parse await FS.readFile path, "utf8"
+    pkg.version ? "0.11.0"
+  catch
+    "0.11.0"
 
-program
-  # TODO get version from package.json
-  .version do ({ path, json, pkg } = {}) ->
-    path = Path.join __dirname, "..", "..", "..", "package.json"
-    json = FS.readFileSync path, "utf8"
-    pkg = JSON.parse json
-    pkg.version
-  .enablePositionalOptions()
+registerWorkspaceCommands = ->
+  addCmd = program
+    .command "add"
+    .description "Add a repository to the metarepo"
+    .alias "a"
+    .argument "<repo>", "Repository specifier (org/name or provider:org/name)"
+  Command.addOutputOptions addCmd
+  addCmd
+    .option "-P, --no-progress", "Disable TTY progress indicator"
+    .action Command.wrapWorkspace ( repo, _options ) ->
+      await Metarepo.add repo
 
-program
-  .command "add"
-  .description "add a project to a metarepo"
-  .alias "a"
-  .argument "<repo>", "The relative path of the repo"
-  .action Command.wrap Metarepo.add
+  removeCmd = program
+    .command "remove"
+    .description "Remove a repository from the metarepo"
+    .aliases [ "rm", "del", "delete" ]
+    .argument "<repo>", "Repository specifier or name"
+  Command.addOutputOptions removeCmd
+  removeCmd
+    .option "-P, --no-progress", "Disable TTY progress indicator"
+    .action Command.wrapWorkspace ( repo, _options ) ->
+      await Metarepo.remove repo
 
-program
-  .command "remove"
-  .description "remove a project from a metarepo"
-  .aliases [ "rm", "del", "delete" ]
-  .argument "<repo>", "The relative path of the repo"
-  .action Command.wrap Metarepo.remove
-  
-program
-  .command "clone"
-  .description "clone a metarepo"
-  .argument "<metarepo>", "The relative path of the repo"
-  .option "-b, --branch <branch>", "Branch name to use"
-  .action Command.wrap Metarepo.clone
+  cloneCmd = program
+    .command "clone"
+    .description "Clone a metarepo and its constituent repositories"
+    .argument "<metarepo>", "Metarepo specifier (org/name or provider:org/name)"
+    .option "-b, --branch <branch>", "Branch name to check out"
+  Command.addOutputOptions cloneCmd
+  cloneCmd
+    .option "-P, --no-progress", "Disable TTY progress indicator"
+    .action Command.wrapWorkspace ( metarepo, options ) ->
+      await Metarepo.clone metarepo, options
 
-program
-  .command "sync"
-  .description "sync a metarepo with remote"
-  .action Command.wrap Metarepo.sync
+  syncCmd = program
+    .command "sync"
+    .description "Synchronize local workspace with .tempo/repos.yaml"
+  Command.addOutputOptions syncCmd
+  syncCmd
+    .option "-P, --no-progress", "Disable TTY progress indicator"
+    .action Command.wrapWorkspace ->
+      await Metarepo.sync()
 
-program
-  .command "import"
-  .description "import respositories from a list"
-  .argument "<path>", "The path of the import file"
-  .action Command.wrap Metarepo.import
+  importCmd = program
+    .command "import"
+    .description "Import repositories from a YAML manifest"
+    .argument "<path>", "Path to YAML manifest file"
+  Command.addOutputOptions importCmd
+  importCmd
+    .option "-P, --no-progress", "Disable TTY progress indicator"
+    .action Command.wrapWorkspace ( filePath ) ->
+      await Metarepo.import filePath
 
-program
-  .command "exec"
-  .description "run a command across repos"
-  .option "-i, --include <include>", 
-    "YAML file containing repos to include"
-  .option "-x, --exclude <exclude>", 
-    "YAML file containing repos to exclude"
-  .option "-t, --tags <tags>", 
-    "Tags to include, separated by +", 
-    Tags.parse
-  .option "-s, --serial", "Run command for each repo serially"
-  .option "-b, --batch <batch>", 
-    "Run command for <batch> repos in parallel", 
-    6
-  .option "-r, --retries <retries>", 
-    "Allow for <retries> retries for each repo",
-    6
-  .option "-o, --order <order>",
-    "Use partial ordering specified in YAML or JSON file <order>"
-  .option "-d, --determined",
-    "Re-run the command even if there are persistent failures"
-  .option "-P, --no-progress", "Don't show progress bar"
-  .passThroughOptions()
-  .argument "<command>", "The command to run"
-  .argument "[arguments...]", "Arguments to pass, if any"
-  .action Command.wrap Metarepo.exec
+  tagCmd = program
+    .command "tag"
+    .description "Add tags to selected repositories"
+  Command.addSelectorOptions tagCmd
+  Command.addOutputOptions tagCmd
+  tagCmd
+    .argument "<tags...>", "Tags to apply"
+    .action Command.wrapWorkspace ( tags, options ) ->
+      await Metarepo.tag tags, options
 
-program
-  .command "run"
-  .description "run a saved script"
-  .option "-i, --include <include>", 
-    "YAML or JSON file of repos to include"
-  .option "-x, --exclude <exclude>",
-    "YAML or JSON file of repos to exclude"
-  .option "-t, --tags <tags>", 
-    "Tags to include, separated by +",
-    Tags.parse
-  .option "-s, --serial", 
-    "Run command for each repo serially.
-    Sets the batch size to 1."
-  .option "-b, --batch <batch>",
-    "Run command for <batch> repos in parallel",
-    6
-  .option "-r, --retries <retries>",
-    "Allow for <retries> retries for each repo",
-    6
-  .option "-o, --order <order>",
-    "Use partial ordering specified in YAML or JSON file <order>"
-  .option "-d, --determined",
-    "Re-run the command even if there are persistent failures",
-    false
-  .option "-P, --no-progress", "Don't show progress bar"
-  .argument "<script>", "The script to run"
-  .argument "[arguments...]", "Arguments to pass, if any"
-  .action Command.wrap Metarepo.run
+  untagCmd = program
+    .command "untag"
+    .description "Remove tags from selected repositories"
+  Command.addSelectorOptions untagCmd
+  Command.addOutputOptions untagCmd
+  untagCmd
+    .argument "<tags...>", "Tags to remove"
+    .action Command.wrapWorkspace ( tags, options ) ->
+      await Metarepo.untag tags, options
+  return
 
-program
-  .command "tag"
-  .description "add tags to a repository"
-  .option "-r, --repos <repos...>", "The name of an individual repo"
-  .option "-i, --include <include>",
-    "YAML or JSON file of repos to include"
-  .option "-x, --exclude <exclude>",
-    "YAML or JSON file of repos to exclude"
-  .argument "<tags...>", "The tags to apply to a set of repos"
-  .action Command.wrap Metarepo.tag
+registerExecutionCommands = ->
+  execCmd = program
+    .command "exec"
+    .description "Run a command across repositories"
+    .passThroughOptions()
+  Command.addSelectorOptions execCmd
+  Command.addExecutionOptions execCmd
+  Command.addOutputOptions execCmd
+  execCmd
+    .argument "<command>", "Command to execute"
+    .argument "[arguments...]", "Arguments to pass, if any"
+    .action Command.wrapExec()
 
-program
-  .command "untag"
-  .description "remove tags from a repository"
-  .option "-r, --repos <repos...>", "The name of an individual repo"
-  .option "-i, --include <include>", 
-    "YAML or JSON file of repos to include"
-  .option "-x, --exclude <exclude>",
-    "YAML or JSON file of repos to exclude"
-  .argument "<tags...>", "The tags to apply to a set of repos"
-  .action Command.wrap Metarepo.untag
+  runCmd = program
+    .command "run"
+    .description "Run a saved script from .tempo/scripts.yaml"
+  Command.addSelectorOptions runCmd
+  Command.addExecutionOptions runCmd
+  Command.addOutputOptions runCmd
+  runCmd
+    .argument "<script>", "Script name"
+    .argument "[arguments...]", "Positional arguments to expand"
+    .action Command.wrapRun()
+  return
 
-for command in program.commands
-  command
-    .option "-v, --verbose", "Perform debug logging"
-    .option "-l, --logfile <filename>", 
-      "Override the default logfile"
-    .option "-P, --no-progress", "Don't show progress bar"
+registerTopicCommands = ->
+  for topic in Tempo.topics()
+    topicCmd = program
+      .command topic.name
+      .description topic.description
+    for commandSpecifier in topic.commands
+      sub = topicCmd
+        .command commandSpecifier.specifier
+        .description commandSpecifier.description
+      Command.addSelectorOptions sub
+      if commandSpecifier.executionOptions
+        Command.addExecutionOptions sub, commandSpecifier.defaults
+      Command.addOutputOptions sub
+      for optionTuple in commandSpecifier.options
+        sub.option optionTuple...
+      if commandSpecifier.handler?
+        sub.action Command.wrapTopicHandler commandSpecifier
+      else
+        sub.action Command.wrapTopicExecution commandSpecifier
+  return
 
-program.parseAsync()
+main = ->
+  version = await readPackageVersion()
+  program
+    .name "tempo"
+    .version version
+    .enablePositionalOptions()
+
+  await Presets.load process.cwd(), Tempo
+
+  registerWorkspaceCommands()
+  registerExecutionCommands()
+  registerTopicCommands()
+
+  await program.parseAsync process.argv
+  return
+
+do ->
+  try
+    await main()
+  catch error
+    console.error "tempo: #{ error.message ? error }"
+    process.exitCode = 1

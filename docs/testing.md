@@ -1,22 +1,31 @@
 # Testing
 
-This document outlines the testing approach and procedures for the Tempo repository.
+This document outlines the testing approach and procedures for `@dashkite/tempo`.
 
-## What is the testing strategy for Tempo?
+## Test Suites
 
-Tempo utilizes a suite of tests to verify the correctness of its metarepo management logic and CLI command handling. The tests focus on ensuring that repositories are correctly added, removed, and synchronized, and that commands can be reliably broadcasted across the metarepo.
+Tests use `@dashkite/amen` and `@dashkite/amen-console` and run in memory or isolated `os.tmpdir()` directories without touching the host metarepo or network remotes:
 
-## How to execute tests?
+- `test/scheduler.coffee`: Reactive `async function*` `Repos.run` scheduler tests (`quiescent`, `advanced` / exit `255` / `final`, intra-pass mulligan skipping succeeded repos, `++failures[repo] <= retries` demotion, per-pass retry reset, MD5 stagnation, and `maxPasses`).
+- `test/core.coffee`: `Repo.parse`, lazy initialization, mock-VCS `Metarepo` lifecycle (`add`, `remove`, `sync`, `prune`, `import`), selectors and intersection, `Tempo` host protocol, `devDependencies`-only preset discovery, canonical `cwd`/`PWD`, `Console`, and CLI integration.
+- `test/git.coffee`: Real temporary Git repositories verifying `GitVCS` (`resolveUrl`, `isSafeToPrune`), parallel inspection (`inspectAll`, `rootBranch` vs `<metarepo-name>`), Git selectors, two-phase `tempo git commit` pre-flight validation and `repo: "."`, and runner subcommands.
 
-The developer can execute the test suite using the standard task runner command.
+## Executing Tests and Linting
+
+Run tests via PNPM or Genie (which compiles sources automatically):
 
 ```bash
-npx genie test
+pnpm test
 ```
 
-This command invokes the test runner and processes all test cases located within the `test/` directory.
+Verify CoffeeScript Dust Bunny lint compliance:
 
-If the `npx genie test` command fails or is unavailable, the developer MAY use the fallback script:
 ```bash
-./scripts/test
+npx genie lint
 ```
+
+## See Also
+
+- [Public Interfaces](interfaces.md)
+- [API & CLI Reference](reference.md)
+- [Technical Notes](technical-notes.md)

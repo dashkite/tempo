@@ -1,10 +1,14 @@
-import assert from "assert"
-import {print, test, success} from "@dashkite/amen"
-
-import "../src/cli"
+import { test } from "@dashkite/amen"
+import print from "@dashkite/amen-console"
+import scheduler from "./scheduler"
+import core from "./core"
+import git from "./git"
+import adversarial from "./adversarial"
 
 do ->
-
-  print await test "Tempo",  []
-
-  process.exit if success then 0 else 1
+  await print test "Tempo", [
+    scheduler
+    core
+    git
+    adversarial
+  ]

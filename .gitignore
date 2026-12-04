@@ -1,5 +1,9 @@
+build
 node_modules
 .DS_Store
-build
-*.log
-pnpm-lock.yaml
+.log
+.genie/
+.masonry/
+.sky/
+.dust-bunny/
+.agents/teamwork/

@@ -1,46 +1,52 @@
 # Tempo
-*Metarepo project and package management.*
+*VCS-decoupled, reactive metarepo orchestration.*
 
 [![Hippocratic License HL3-CORE](https://img.shields.io/static/v1?label=Hippocratic%20License&message=HL3-CORE&labelColor=5e2751&color=bc8c3d)](https://firstdonoharm.dev/version/3/0/core.html)
 
-Tempo is a robust command-line tool designed for managing a *metarepo* (or polyrepo). It allows the developer to orchestrate operations across multiple distinct repositories as if they were a single monorepo, without the downsides of combining their version control histories.
+Tempo is a command-line and programmatic orchestrator for managing a *metarepo* (or polyrepo). It enables developers to coordinate operations across independent constituent repositories as a cohesive collection without merging their version control histories.
 
 ## Features
 
-- Manage a centralized registry of repositories within a single parent directory.
-- Broadcast arbitrary shell commands across all or a subset of repositories.
-- Execute operations in parallel with configurable batch sizing.
-- Filter operations using tags, inclusion lists, or exclusion lists.
-- Define custom reusable scripts with positional arguments.
-- Intelligently retry failed operations with a determined execution loop.
+- **VCS-Decoupled Core**: Preserves `.tempo/repos/<name>`, root symlinks, `.tempo/repos.yaml`, `.tempo/scripts.yaml`, and optional `.tempo/config.yaml` behind a pluggable VCS adapter (`Tempo.vcs`).
+- **Built-In `git` Preset**: Registers Git VCS operations (`clone`, `pull`, `isSafeToPrune`), Git selectors (`--dirty`, `--ahead`, `--behind`, `-B/--branch`, `--wrong-branch`), and `tempo git` subcommands (`status`, `commit`, `pull`, `push`, `switch`, `branch`, `merge`).
+- **Extensible Preset Protocol**: Auto-discovers `tempo-*` and `@scope/tempo-*` packages from `devDependencies` (plus explicit `presets:` in `.tempo/config.yaml`) and exposes `Tempo.vcs`, `Tempo.selector`, `Tempo.topic`, and `Tempo.execute`.
+- **Reactive Evolutionary Execution**: Streams structured lifecycle events from an `async function*` scheduler supporting shell commands, async functions, and async generators with `quiescent` (`0`), `advanced` (`255` / `final`), `transient` (intra-pass mulligan & demotion), and `fatal` outcomes.
+- **Composable Selectors & Clean Output**: Filters targets by `-R/--repos` (globs), `-t/--tags` (`,` OR / `+` AND), `-i/--include`, `-x/--exclude`, `-w/--where`, and preset selectors, with TTY-gated progress, `--json` output, and opt-in `--log` / `--logfile`.
 
 ## Installation
 
-Install the `@dashkite/tempo` package globally using `npm` or `pnpm`.
+Install `@dashkite/tempo` in your metarepo or globally via `pnpm`:
 
 ```bash
-pnpm install -g @dashkite/tempo
+pnpm add @dashkite/tempo
 ```
 
 ## Usage
 
-Once installed, the `tempo` CLI is available for orchestrating your metarepo.
-
-To create a new metarepo, simply initialize a standard Git repository. Then, add child repositories using the `add` command:
+Initialize and populate a metarepo with `tempo add`:
 
 ```bash
 tempo add dashkite/url-codex
 ```
 
-You can then broadcast commands across the metarepo using `exec`:
+Inspect status across constituent repositories with the built-in `git` preset:
 
 ```bash
-tempo exec git pull
+tempo git status --include-root
 ```
 
-## Other Resources
+Broadcast commands or saved scripts with composable selectors:
 
-- [API Reference](docs/reference.md)
+```bash
+tempo exec -R "genie-*" --dirty pnpm test
+tempo run build --determined --batch 4
+```
+
+## Documentation
+
+- [Public Interfaces](docs/interfaces.md)
+- [API & CLI Reference](docs/reference.md)
 - [Usage Recipes](docs/recipes.md)
+- [Run Algorithm](docs/run-algorithm.md)
 - [Technical Notes](docs/technical-notes.md)
 - [Testing Guidelines](docs/testing.md)
